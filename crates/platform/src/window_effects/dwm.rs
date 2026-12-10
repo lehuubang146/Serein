@@ -191,7 +191,7 @@ mod tests {
 			let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
 			set_custom_caption(hwnd, true).unwrap();
 			use windows::Win32::UI::WindowsAndMessaging::SendMessageW;
-			let erase = SendMessageW(hwnd, WM_ERASEBKGND, Some(WPARAM(0)), Some(LPARAM(0)));
+			let erase = SendMessageW(hwnd, WM_ERASEBKGND, None, None);
 			assert_eq!(erase, LRESULT(1));
 			assert_eq!(
 				GetWindowLongPtrW(hwnd, GWL_STYLE),

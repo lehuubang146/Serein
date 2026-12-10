@@ -462,13 +462,14 @@ mod tests {
 		let vulkan = Some(wgpu::Backend::Vulkan);
 		let visual = Some(wgpu::Dx12SwapchainKind::DxgiFromVisual);
 		let hwnd = Some(wgpu::Dx12SwapchainKind::DxgiFromHwnd);
-		assert!(uses_direct_composition_on(true, true, None, dx12_and_gl, None));
-		assert!(uses_direct_composition_on(true, true, visual, dx12_and_gl, dx12));
-		assert!(!uses_direct_composition_on(false, true, None, dx12_and_gl, None));
-		assert!(!uses_direct_composition_on(true, false, None, dx12_and_gl, None));
-		assert!(!uses_direct_composition_on(true, true, None, wgpu::Backends::GL, None));
-		assert!(!uses_direct_composition_on(true, true, None, dx12_and_gl, gl));
-		assert!(!uses_direct_composition_on(true, true, None, all, vulkan));
-		assert!(!uses_direct_composition_on(true, true, hwnd, dx12_and_gl, None));
+		let direct = |w, t, k, c, p| uses_direct_composition_on(w, t, k, c, p);
+		assert!(direct(true, true, None, dx12_and_gl, None));
+		assert!(direct(true, true, visual, dx12_and_gl, dx12));
+		assert!(!direct(false, true, None, dx12_and_gl, None));
+		assert!(!direct(true, false, None, dx12_and_gl, None));
+		assert!(!direct(true, true, None, wgpu::Backends::GL, None));
+		assert!(!direct(true, true, None, dx12_and_gl, gl));
+		assert!(!direct(true, true, None, all, vulkan));
+		assert!(!direct(true, true, hwnd, dx12_and_gl, None));
 	}
 }

@@ -608,7 +608,8 @@ fn main() -> eframe::Result {
 				// The app paints its own caption strip and buttons unless the native title bar
 				// is enabled; see `ui::design::window_controls`.
 				let builder = builder.with_decorations(hide_title_bar);
-				if gpu::uses_direct_composition(graphics_api, transparency_available) {
+				let (api, transparent) = (graphics_api, transparency_available);
+				if gpu::uses_direct_composition(api, transparent) {
 					builder.with_no_redirection_bitmap(true)
 				} else {
 					builder
