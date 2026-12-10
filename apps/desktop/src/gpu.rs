@@ -82,7 +82,10 @@ fn uses_direct_composition_on(
 	{
 		return false;
 	}
-	matches!(dx12_swapchain_env, None | Some(wgpu::Dx12SwapchainKind::DxgiFromVisual))
+	matches!(
+		dx12_swapchain_env,
+		None | Some(wgpu::Dx12SwapchainKind::DxgiFromVisual)
+	)
 }
 
 fn backend(api: GraphicsApi) -> Option<wgpu::Backend> {
