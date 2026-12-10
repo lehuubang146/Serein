@@ -326,6 +326,7 @@ pub struct ViewportBuilder {
     // windows:
     pub drag_and_drop: Option<bool>,
     pub taskbar: Option<bool>,
+    pub no_redirection_bitmap: Option<bool>,
 
     pub close_button: Option<bool>,
     pub minimize_button: Option<bool>,
@@ -608,6 +609,18 @@ impl ViewportBuilder {
         self
     }
 
+    /// ### On Windows
+    /// Create the window without a GDI redirection bitmap (`WS_EX_NOREDIRECTIONBITMAP`).
+    ///
+    /// Required for transparent DirectComposition swapchains so Windows does not leave
+    /// an uncomposited GDI surface behind translucent or resized regions.
+    /// Do not enable when presenting with OpenGL/WGL.
+    #[inline]
+    pub fn with_no_redirection_bitmap(mut self, value: bool) -> Self {
+        self.no_redirection_bitmap = Some(value);
+        self
+    }
+
     /// The initial "outer" position of the window,
     /// i.e. where the top-left corner of the frame/chrome should be.
     ///
@@ -747,6 +760,7 @@ impl ViewportBuilder {
             window_level: new_window_level,
             mouse_passthrough: new_mouse_passthrough,
             taskbar: new_taskbar,
+            no_redirection_bitmap: new_no_redirection_bitmap,
             window_type: new_window_type,
             override_redirect: new_override_redirect,
             monitor: new_monitor,
@@ -939,6 +953,13 @@ impl ViewportBuilder {
 
         if new_drag_and_drop.is_some() && self.drag_and_drop != new_drag_and_drop {
             self.drag_and_drop = new_drag_and_drop;
+            recreate_window = true;
+        }
+
+        if new_no_redirection_bitmap.is_some()
+            && self.no_redirection_bitmap != new_no_redirection_bitmap
+        {
+            self.no_redirection_bitmap = new_no_redirection_bitmap;
             recreate_window = true;
         }
 

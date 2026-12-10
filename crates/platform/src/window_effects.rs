@@ -76,14 +76,14 @@ impl Blur {
 		{
 			use winit::platform::windows::{BackdropType, WindowExtWindows};
 			self.decorated = self.window.is_decorated();
-			if let Err(error) = dwm::extend_frame(&self.window, enabled) {
-				eprintln!("Window blur: {error}");
-			}
 			self.window.set_system_backdrop(if enabled {
 				BackdropType::TransientWindow
 			} else {
 				BackdropType::None
 			});
+			if let Err(error) = dwm::extend_frame(&self.window, enabled) {
+				eprintln!("Window blur: {error}");
+			}
 		}
 		#[cfg(target_os = "linux")]
 		{

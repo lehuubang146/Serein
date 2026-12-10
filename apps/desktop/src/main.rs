@@ -607,7 +607,12 @@ fn main() -> eframe::Result {
 			} else if cfg!(target_os = "windows") {
 				// The app paints its own caption strip and buttons unless the native title bar
 				// is enabled; see `ui::design::window_controls`.
-				builder.with_decorations(hide_title_bar)
+				let builder = builder.with_decorations(hide_title_bar);
+				if gpu::uses_direct_composition(graphics_api, transparency_available) {
+					builder.with_no_redirection_bitmap(true)
+				} else {
+					builder
+				}
 			} else if cfg!(target_os = "linux") {
 				builder.with_decorations(!hide_window_decorations)
 			} else {
@@ -2853,7 +2858,7 @@ impl Desktop {
 			.ok()
 			.map(|menu| (menu, ui::i18n::Language::System))
 		};
-		Ok(Self {
+		let mut desktop = Self {
 			proxy_auth: proxy_auth::Authentication::default(),
 			network: network::Network::default(),
 			legacy_proxy_pending,
@@ -3013,7 +3018,12 @@ impl Desktop {
 			#[cfg(feature = "demo")]
 			synthetic_id,
 			token_input: Zeroizing::new(String::new()),
-		})
+		};
+		// Seed design tokens and native window effects before the first frame so Windows does not
+		// flash an opaque-to-transparent swapchain transition on startup.
+		desktop.sync_customization(&cc.egui_ctx);
+		desktop.sync_window_effects(&cc.egui_ctx);
+		Ok(desktop)
 	}
 }
 

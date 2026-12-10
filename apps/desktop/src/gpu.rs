@@ -50,6 +50,41 @@ pub fn setup(
 	setup
 }
 
+/// Whether Windows startup will configure DX12 DirectComposition (`DxgiFromVisual`)
+/// for window transparency, which requires `WS_EX_NOREDIRECTIONBITMAP` at window creation.
+pub fn uses_direct_composition(api: GraphicsApi, transparency: bool) -> bool {
+	let (candidates, preferred) = backend_policy(
+		api,
+		wgpu::Backends::from_env(),
+		wgpu::Instance::enabled_backend_features(),
+	);
+	uses_direct_composition_on(
+		cfg!(target_os = "windows"),
+		transparency,
+		wgpu::Dx12SwapchainKind::from_env(),
+		candidates,
+		preferred,
+	)
+}
+
+fn uses_direct_composition_on(
+	windows: bool,
+	transparency: bool,
+	dx12_swapchain_env: Option<wgpu::Dx12SwapchainKind>,
+	candidates: wgpu::Backends,
+	preferred: Option<wgpu::Backend>,
+) -> bool {
+	if !windows || !transparency || !candidates.contains(wgpu::Backends::DX12) {
+		return false;
+	}
+	if let Some(backend) = preferred
+		&& backend != wgpu::Backend::Dx12
+	{
+		return false;
+	}
+	matches!(dx12_swapchain_env, None | Some(wgpu::Dx12SwapchainKind::DxgiFromVisual))
+}
+
 fn backend(api: GraphicsApi) -> Option<wgpu::Backend> {
 	match api {
 		GraphicsApi::Automatic => None,
@@ -413,5 +448,24 @@ mod tests {
 			wgpu::Backend::Gl,
 		);
 		assert!(!requires_native_title_bar_on(true, &warp));
+	}
+
+	#[test]
+	fn direct_composition_requires_windows_transparency_and_dx12() {
+		let dx12_and_gl = wgpu::Backends::DX12 | wgpu::Backends::GL;
+		let all = dx12_and_gl | wgpu::Backends::VULKAN;
+		let dx12 = Some(wgpu::Backend::Dx12);
+		let gl = Some(wgpu::Backend::Gl);
+		let vulkan = Some(wgpu::Backend::Vulkan);
+		let visual = Some(wgpu::Dx12SwapchainKind::DxgiFromVisual);
+		let hwnd = Some(wgpu::Dx12SwapchainKind::DxgiFromHwnd);
+		assert!(uses_direct_composition_on(true, true, None, dx12_and_gl, None));
+		assert!(uses_direct_composition_on(true, true, visual, dx12_and_gl, dx12));
+		assert!(!uses_direct_composition_on(false, true, None, dx12_and_gl, None));
+		assert!(!uses_direct_composition_on(true, false, None, dx12_and_gl, None));
+		assert!(!uses_direct_composition_on(true, true, None, wgpu::Backends::GL, None));
+		assert!(!uses_direct_composition_on(true, true, None, dx12_and_gl, gl));
+		assert!(!uses_direct_composition_on(true, true, None, all, vulkan));
+		assert!(!uses_direct_composition_on(true, true, hwnd, dx12_and_gl, None));
 	}
 }

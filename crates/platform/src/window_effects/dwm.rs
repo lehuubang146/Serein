@@ -10,8 +10,8 @@ use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindow
 use windows::Win32::UI::WindowsAndMessaging::{
 	GWL_STYLE, GetPropW, GetWindowLongPtrW, HTCAPTION, RemovePropW, SC_MOVE, STYLESTRUCT,
 	SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetPropW,
-	SetWindowLongPtrW, SetWindowPos, WM_NCDESTROY, WM_NCLBUTTONDOWN, WM_STYLECHANGING,
-	WM_SYSCOMMAND, WS_SYSMENU,
+	SetWindowLongPtrW, SetWindowPos, WM_ERASEBKGND, WM_NCDESTROY, WM_NCLBUTTONDOWN,
+	WM_STYLECHANGING, WM_SYSCOMMAND, WS_SYSMENU,
 };
 use windows::core::{PCWSTR, w};
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -43,6 +43,11 @@ unsafe extern "system" fn custom_caption(
 			let _ = RemoveWindowSubclass(hwnd, Some(custom_caption), id);
 			let _ = RemovePropW(hwnd, REQUESTED_MENU);
 			let _ = RemovePropW(hwnd, TEMPORARY_DRAG);
+		}
+		if message == WM_ERASEBKGND {
+			// DirectComposition swapchains paint every client pixel; letting DefWindowProc erase
+			// leaves a stale grey/white GDI surface behind translucent or resized regions.
+			return LRESULT(1);
 		}
 		if (message == WM_NCLBUTTONDOWN && wparam.0 == HTCAPTION as usize)
 			|| (message == WM_SYSCOMMAND && (wparam.0 & 0xFFF0) == SC_MOVE as usize)
@@ -185,6 +190,9 @@ mod tests {
 			.unwrap();
 			let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
 			set_custom_caption(hwnd, true).unwrap();
+			use windows::Win32::UI::WindowsAndMessaging::SendMessageW;
+			let erase = SendMessageW(hwnd, WM_ERASEBKGND, Some(WPARAM(0)), Some(LPARAM(0)));
+			assert_eq!(erase, LRESULT(1));
 			assert_eq!(
 				GetWindowLongPtrW(hwnd, GWL_STYLE),
 				style & !(WS_SYSMENU.0 as isize)
